@@ -41,3 +41,25 @@
     - name: Assert chrony is running
       ansible.builtin.assert:
         that: ansible_facts.services['chrony.service'].state == 'running'
+
+    - name: Verify host-side GPU prerequisites
+      when: "'nvidiagpu' in group_names"
+      block:
+        - name: Check the NVIDIA driver and runtime binaries
+          ansible.builtin.stat:
+            path: "{{ item }}"
+          loop:
+            - /usr/bin/nvidia-smi
+            - /usr/bin/nvidia-container-runtime
+          register: nvidia_binaries
+
+        - name: Read the nouveau blacklist
+          ansible.builtin.slurp:
+            src: /etc/modprobe.d/blacklist-nouveau.conf
+          register: nouveau_blacklist
+
+        - name: Assert GPU prerequisites are in place
+          ansible.builtin.assert:
+            that:
+              - nvidia_binaries.results | rejectattr('stat.exists') | list | length == 0
+              - "'blacklist nouveau' in (nouveau_blacklist.content | b64decode).splitlines()"

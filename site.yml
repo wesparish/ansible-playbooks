@@ -25,15 +25,17 @@
   roles:
     - role: ubuntu-common
 
-# Docker
-- hosts: all
-  roles:
-    - role: docker
-
-# NVIDIA GPU (Ubuntu package manager drivers + container runtime)
+# Install the NVIDIA runtime before Docker is configured to use it.
 - hosts: nvidiagpu
+  tags: [nvidia]
   roles:
     - role: nvidiagpu
+
+# Docker
+- hosts: all
+  tags: [docker]
+  roles:
+    - role: docker
 
 # Join Rancher 2 server
 - hosts: rancher2

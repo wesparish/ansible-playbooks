@@ -1,3 +1,5 @@
 ---
 # NVIDIA driver package from Ubuntu repos (meta-package installs recommended version)
 nvidia_driver_package: nvidia-driver-570-server
+# Optional Ubuntu metapackage carrying signed modules for the host's kernel track.
+nvidia_kernel_module_package: ""

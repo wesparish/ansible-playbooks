@@ -73,6 +73,7 @@
     state: restarted
     enabled: true
   when: daemonjson.changed
+  tags: [docker_restart]
 
 - name: Add wes to docker group
   become: true
