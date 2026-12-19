@@ -15,6 +15,38 @@
     state: present
     update_cache: true
 
+- name: Blacklist nouveau so the proprietary driver can probe the GPU
+  become: true
+  ansible.builtin.copy:
+    content: |
+      blacklist nouveau
+      options nouveau modeset=0
+    dest: /etc/modprobe.d/blacklist-nouveau.conf
+    mode: "0644"
+
+# The toolkit is not in Ubuntu 24.04 repos; install it from NVIDIA's repo.
+# Required (not optional) on nvidiagpu hosts: the docker role sets
+# default-runtime=nvidia in daemon.json, so every container fails without it.
+- name: Add NVIDIA container toolkit apt key
+  become: true
+  ansible.builtin.get_url:
+    url: https://nvidia.github.io/libnvidia-container/gpgkey
+    dest: /tmp/nvidia-container-toolkit.gpg
+    mode: "0644"
+  register: nvidia_toolkit_key
+
+- name: Dearmor NVIDIA container toolkit key
+  become: true
+  ansible.builtin.command: gpg --dearmor -o /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg /tmp/nvidia-container-toolkit.gpg
+  args:
+    creates: /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+
+- name: Add NVIDIA container toolkit repository
+  become: true
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg] https://nvidia.github.io/libnvidia-container/stable/deb/$(ARCH) /"
+    state: present
+
 - name: Install NVIDIA container toolkit (for Docker)
   become: true
   ansible.builtin.apt:
