@@ -20,6 +20,8 @@ make install-deps  # Creates .venv and installs ansible-core + collections
 2. Use an inventory (e.g. copy `inventory.example.yml` to `inventory.yml` and add your hosts).
 3. Run: `make run` (or `make run INVENTORY=inventory.yml`) — uses the venv ansible-playbook. Use `-K -k` if you need become/SSH password.
 
+On the default Ubuntu installer layout (ext4 `/` on `ubuntu-vg/ubuntu-lv`, with one physical volume and no other logical volumes in that group), the playbook grows `/` online to use all free space in `ubuntu-vg`. It does not resize partitions or touch other volume groups. Set `ubuntu_common_grow_root_lvm: false` in inventory to keep free space in the volume group. Use `--tags root-lvm` to run only the storage tasks.
+
 ## Testing with Molecule
 
 Tests run in a full Ubuntu 24.04 VM (Vagrant/libvirt) using a local Python venv (`.venv/`). One scenario runs the full `site.yml` playbook, then checks idempotence and runs verify tasks.

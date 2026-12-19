@@ -3,6 +3,24 @@
   gather_facts: true
   become: true
   tasks:
+    - name: Check space allocation on the default Ubuntu LVM root
+      when:
+        - ubuntu_common_grow_root_lvm | default(true) | bool
+        - ansible_facts.mounts | selectattr('mount', 'equalto', '/')
+          | selectattr('fstype', 'equalto', 'ext4')
+          | selectattr('device', 'in', ['/dev/mapper/ubuntu--vg-ubuntu--lv', '/dev/ubuntu-vg/ubuntu-lv'])
+          | list | length == 1
+      block:
+        - name: Read the Ubuntu root volume layout and free extents
+          ansible.builtin.command: lvs --readonly --noheadings --all -o lv_name,pv_count,vg_free_count ubuntu-vg
+          register: root_lvm_allocation
+          changed_when: false
+
+        - name: Assert the root volume has all available extents
+          ansible.builtin.assert:
+            that: root_lvm_allocation.stdout.split()[-1] == '0'
+          when: root_lvm_allocation.stdout.split()[:-1] == ['ubuntu-lv', '1']
+
     - name: Check Docker binary exists
       ansible.builtin.stat:
         path: /usr/bin/docker

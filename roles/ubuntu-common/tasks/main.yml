@@ -7,6 +7,10 @@
     fail_msg: "This role supports Ubuntu 24.04 and newer only (found {{ ansible_distribution_version }})."
   when: not ansible_check_mode
 
+- name: Grow the Ubuntu installer root volume
+  ansible.builtin.import_tasks: root-lvm.yml
+  tags: [root-lvm]
+
 - name: Remove stale installer cdrom apt source
   become: true
   ansible.builtin.lineinfile:

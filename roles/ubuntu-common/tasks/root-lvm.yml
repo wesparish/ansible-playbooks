@@ -1,0 +1,24 @@
+---
+- name: Use all available extents for the default Ubuntu root
+  become: true
+  when:
+    - ubuntu_common_grow_root_lvm | bool
+    - ansible_facts.mounts | selectattr('mount', 'equalto', '/')
+      | selectattr('fstype', 'equalto', 'ext4')
+      | selectattr('device', 'in', ['/dev/mapper/ubuntu--vg-ubuntu--lv', '/dev/ubuntu-vg/ubuntu-lv'])
+      | list | length == 1
+  block:
+    - name: Inspect all logical volumes in the root volume group
+      ansible.builtin.command: lvs --readonly --noheadings --all -o lv_name,pv_count ubuntu-vg
+      register: ubuntu_root_lvm_layout
+      check_mode: false
+      changed_when: false
+
+    - name: Grow the root logical volume and mounted filesystem
+      community.general.lvol:
+        vg: ubuntu-vg
+        lv: ubuntu-lv
+        size: 100%VG
+        resizefs: true
+        shrink: false
+      when: ubuntu_root_lvm_layout.stdout.split() == ['ubuntu-lv', '1']
