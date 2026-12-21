@@ -5,6 +5,7 @@ static_ipv4_cidr: 172.16.1.107/24
 # NFS exports and clients use this secondary address.
 static_ipv4_secondary_cidrs: [172.16.1.17/24]
 static_ipv4_dns: [172.16.1.222, 172.16.1.1]
+rancher2_roles: [worker]
 
 # Existing ext4 data disk. Never format it during provisioning.
 ubuntu_common_kdrive_uuid: 3edb9fe9-84ef-4310-9cd6-496a9828919b
