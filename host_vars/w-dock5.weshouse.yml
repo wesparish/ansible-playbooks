@@ -1,0 +1,17 @@
+---
+ansible_host: "{{ static_ipv4_cidr.split('/')[0] }}"
+static_ipv4_interface: enp16s0
+static_ipv4_cidr: 172.16.1.107/24
+# NFS exports and clients use this secondary address.
+static_ipv4_secondary_cidrs: [172.16.1.17/24]
+static_ipv4_dns: [172.16.1.222, 172.16.1.1]
+
+# Existing ext4 data disk. Never format it during provisioning.
+ubuntu_common_kdrive_uuid: 3edb9fe9-84ef-4310-9cd6-496a9828919b
+ubuntu_common_kdrive_exports:
+  /mnt/raid5_kdrive: [172.16.1.0/24, 127.0.0.1/32, 10.1.3.0/24, 10.0.0.0/8]
+  /mnt/raid5_kdrive/docker_nfs: [172.16.1.0/24]
+  /mnt/raid5_kdrive/VMWARE_VMS: [172.16.1.0/24, 127.0.0.1/32]
+  /mnt/raid5_kdrive/rancher_volumes: [172.16.1.0/24]
+  /mnt/raid5_kdrive/longhorn_backups: [172.16.0.0/16, 10.0.0.0/8]
+  /mnt/raid5_kdrive/home: [172.16.1.0/24, 127.0.0.1/32, 10.1.0.0/16]

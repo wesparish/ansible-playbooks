@@ -1,8 +1,15 @@
 ---
 # Rancher 2.x agent launcher
 
-- name: Rancher 2.0 agent launcher
+- name: Wait for Chrony to synchronize before Rancher registration
+  ansible.builtin.command:
+    argv: [chronyc, waitsync, '60', '0.1', '0', '2']
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Start the Rancher registration agent
   become: true
+  no_log: true
   community.docker.docker_container:
     name: rancher2-agent-launcher
     image: "{{ rancher2_image[location] }}"
@@ -13,12 +20,7 @@
     network_mode: host
     restart_policy: unless-stopped
     privileged: true
-#    env:
-#      CATTLE_HOST_LABELS: "{{ rancher_labels|default(omit) }}"
-    command: "{{ rancher2[location] }}"
-  register: rancheragent
-
-- name: Display Rancher agent info
-  ansible.builtin.debug:
-    var: rancheragent
-    verbosity: 4
+    command: >-
+      {{ rancher2[location] if rancher2_roles is not defined else
+         (rancher2[location] | regex_replace('(^|\s)--(?:etcd|controlplane|worker)(?=\s|$)', '') | trim)
+         ~ ' --' ~ (rancher2_roles | join(' --')) }}

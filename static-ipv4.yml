@@ -1,0 +1,29 @@
+---
+# Stage networking separately so site.yml never disconnects an existing host.
+- name: Stage static IPv4 before provisioning
+  hosts: static_ipv4
+  become: true
+  tasks:
+    - name: Verify the intended Ethernet interface exists
+      ansible.builtin.assert:
+        that: static_ipv4_interface in ansible_facts.interfaces
+
+    - name: Stage the static IPv4 Netplan override
+      ansible.builtin.copy:
+        content: |
+          network:
+            version: 2
+            ethernets:
+              {{ static_ipv4_interface }}:
+                dhcp4: false
+                addresses: {{ ([static_ipv4_cidr] + (static_ipv4_secondary_cidrs | default([]))) | to_json }}
+                routes:
+                  - to: default
+                    via: {{ static_ipv4_gateway }}
+                nameservers:
+                  addresses: {{ static_ipv4_dns | to_json }}
+                  search: {{ static_ipv4_search | to_json }}
+        dest: /etc/netplan/99-ansible-static-ipv4.yaml
+        owner: root
+        group: root
+        mode: '0600'

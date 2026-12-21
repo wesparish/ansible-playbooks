@@ -1,0 +1,4 @@
+---
+static_ipv4_gateway: 172.16.1.1
+static_ipv4_dns: [172.16.1.1]
+static_ipv4_search: [weshouse]

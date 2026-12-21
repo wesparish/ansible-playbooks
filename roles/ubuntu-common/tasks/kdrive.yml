@@ -1,0 +1,75 @@
+---
+- name: Configure the local k_drive and its NFS exports
+  become: true
+  when: ubuntu_common_kdrive_uuid | length > 0
+  block:
+    - name: Mount the existing k_drive data disk
+      ansible.posix.mount:
+        path: /mnt/raid5_kdrive
+        src: "UUID={{ ubuntu_common_kdrive_uuid }}"
+        fstype: ext4
+        opts: defaults,nofail
+        state: mounted
+      register: kdrive_disk_mount
+
+    - name: Bind the local shared home
+      ansible.posix.mount:
+        path: /home/wes
+        src: /mnt/raid5_kdrive/home/wes
+        fstype: none
+        opts: bind,nofail,x-systemd.requires-mounts-for=/mnt/raid5_kdrive
+        state: mounted
+      register: kdrive_home_mount
+
+    - name: Install NFS server without starting it before configuration
+      ansible.builtin.apt:
+        name: nfs-kernel-server
+        policy_rc_d: 101
+        state: present
+
+    - name: Configure k_drive export rules
+      ansible.builtin.template:
+        src: kdrive.exports.j2
+        dest: /etc/exports
+        owner: root
+        group: root
+        mode: '0644'
+      register: kdrive_exports
+
+    - name: Create NFS server systemd override directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/nfs-server.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Require the data disk before starting NFS
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/nfs-server.service.d/kdrive.conf
+        content: |
+          [Unit]
+          RequiresMountsFor=/mnt/raid5_kdrive
+        owner: root
+        group: root
+        mode: '0644'
+      register: kdrive_nfs_dependency
+
+    - name: Enable NFS and apply the configured exports
+      ansible.builtin.systemd_service:
+        name: nfs-server.service
+        enabled: true
+        daemon_reload: "{{ kdrive_disk_mount.changed or kdrive_home_mount.changed or kdrive_nfs_dependency.changed }}"
+        state: "{{ 'reloaded' if kdrive_exports.changed else 'started' }}"
+
+- name: Mount k_drive and shared home over NFS on clients
+  become: true
+  ansible.posix.mount:
+    path: "{{ item.path }}"
+    src: "{{ ubuntu_common_kdrive_server }}:{{ item.export }}"
+    fstype: nfs
+    state: mounted
+  loop:
+    - {path: /mnt/raid5_kdrive, export: /mnt/raid5_kdrive/}
+    - {path: /home/wes, export: /mnt/raid5_kdrive/home/wes}
+  when: ubuntu_common_kdrive_uuid | length == 0

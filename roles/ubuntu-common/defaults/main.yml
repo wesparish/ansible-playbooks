@@ -1,2 +1,4 @@
 ---
 ubuntu_common_grow_root_lvm: true
+ubuntu_common_kdrive_uuid: ""
+ubuntu_common_kdrive_server: 172.16.1.17

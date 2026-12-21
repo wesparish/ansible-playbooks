@@ -22,6 +22,32 @@ make install-deps  # Creates .venv and installs ansible-core + collections
 
 On the default Ubuntu installer layout (ext4 `/` on `ubuntu-vg/ubuntu-lv`, with one physical volume and no other logical volumes in that group), the playbook grows `/` online to use all free space in `ubuntu-vg`. It does not resize partitions or touch other volume groups. Set `ubuntu_common_grow_root_lvm: false` in inventory to keep free space in the volume group. Use `--tags root-lvm` to run only the storage tasks.
 
+## Static IPv4 after a DHCP install
+
+For a fresh Ubuntu install using DHCP, put the final CIDR and Ethernet interface
+in `host_vars/<inventory-name>.yml` and add the host to the `static_ipv4` group.
+Shared gateway and DNS settings live in `group_vars/static_ipv4.yml`; override them
+in host vars as needed. Use `static_ipv4_secondary_cidrs` for additional addresses
+on that interface. Ansible connects to the primary IP after the cutover.
+Use an address excluded from the DHCP pool and check for conflicts before staging.
+Target exactly one inventory host when overriding the connection with its DHCP IP:
+
+```bash
+read -r -p 'Current DHCP IP: ' bootstrap_ip
+.venv/bin/ansible-playbook -i wes-inventory.yml static-ipv4.yml \
+  --limit w-dock4.weshouse -e "ansible_host=$bootstrap_ip"
+```
+
+This stages the Netplan override without interrupting SSH. From the host's console,
+run `sudo netplan generate` and `sudo netplan try`; verify SSH works at the new IP
+before confirming. If the change fails, remove `/etc/netplan/99-ansible-static-ipv4.yaml`
+from the console and run `sudo netplan apply` to restore the installer DHCP config.
+Then run `site.yml` against the inventory host without the DHCP IP override.
+
+## weshouse k_drive
+
+`w-dock5` mounts its existing ext4 data disk by UUID at `/mnt/raid5_kdrive`, bind-mounts the disk's `home/wes` directory at `/home/wes`, and serves the NFS exports in its host vars. Preserve that disk during reinstall and restore the secondary address `172.16.1.17` before bringing clients back. Other weshouse hosts mount the share and home directory over NFS; they never mount the local disk. Use `--tags kdrive` to configure only these mounts and exports on a provisioned host.
+
 ## Testing with Molecule
 
 Tests run in a full Ubuntu 24.04 VM (Vagrant/libvirt) using a local Python venv (`.venv/`). One scenario runs the full `site.yml` playbook, then checks idempotence and runs verify tasks.
@@ -76,7 +102,7 @@ All roles are written to be idempotent. Molecule runs the playbook twice and fai
 - **ubuntu-common** – User wes, sudoers, SSH, chrony, NFS/ceph mounts, sysctl, resolv.conf, etc.
 - **docker** – Docker CE from Ubuntu/Docker repo; daemon.json with optional NVIDIA runtime when host is in `nvidiagpu` group
 - **nvidiagpu** – NVIDIA driver and nvidia-container-toolkit from Ubuntu packages (no custom drivers)
-- **rancher2** – Joins hosts to a Rancher 2 server
+- **rancher2** – Joins hosts to a Rancher 2 server. Set `rancher2_roles` in host vars to override the roles from the shared registration command. Use `--tags rancher2` to register an already provisioned host.
 
 ## Groups
 

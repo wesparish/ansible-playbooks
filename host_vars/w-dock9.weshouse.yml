@@ -1,0 +1,7 @@
+---
+ansible_host: "{{ static_ipv4_cidr.split('/')[0] }}"
+static_ipv4_interface: enp16s0
+static_ipv4_cidr: 172.16.1.67/24
+nvidia_driver_package: nvidia-driver-580-server
+nvidia_kernel_module_package: linux-modules-nvidia-580-server-generic-hwe-24.04
+rancher2_roles: [etcd, controlplane, worker]

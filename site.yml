@@ -39,5 +39,6 @@
 
 # Join Rancher 2 server
 - hosts: rancher2
+  tags: [rancher2]
   roles:
     - role: rancher2

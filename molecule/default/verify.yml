@@ -21,6 +21,27 @@
             that: root_lvm_allocation.stdout.split()[-1] == '0'
           when: root_lvm_allocation.stdout.split()[:-1] == ['ubuntu-lv', '1']
 
+    - name: Verify the staged Netplan configuration
+      when: "'static_ipv4' in group_names"
+      block:
+        - name: Read the effective interface settings
+          ansible.builtin.command:
+            argv: [netplan, get, "ethernets.{{ static_ipv4_interface }}"]
+          register: netplan_interface
+          changed_when: false
+
+        - name: Assert the installer DHCP config is overridden
+          vars:
+            interface_config: "{{ netplan_interface.stdout | from_yaml }}"
+          ansible.builtin.assert:
+            that:
+              - not interface_config.dhcp4
+              - interface_config.addresses == ([static_ipv4_cidr] + (static_ipv4_secondary_cidrs | default([])))
+              - >-
+                interface_config.routes == [{'to': 'default', 'via': static_ipv4_gateway}]
+              - interface_config.nameservers.addresses == static_ipv4_dns
+              - interface_config.nameservers.search == static_ipv4_search
+
     - name: Check Docker binary exists
       ansible.builtin.stat:
         path: /usr/bin/docker
@@ -59,6 +80,32 @@
     - name: Assert chrony is running
       ansible.builtin.assert:
         that: ansible_facts.services['chrony.service'].state == 'running'
+
+    - name: Verify k_drive mounts when the data disk or NFS server is available
+      when:
+        - location | default('') == 'weshouse'
+        - not (molecule_test | default(false))
+      vars:
+        drive: "{{ ansible_facts.mounts | selectattr('mount', 'equalto', '/mnt/raid5_kdrive') | first }}"
+        home: "{{ ansible_facts.mounts | selectattr('mount', 'equalto', '/home/wes') | first }}"
+      block:
+        - name: Assert the file server uses a local disk and serves NFS
+          ansible.builtin.assert:
+            that:
+              - drive.fstype == 'ext4'
+              - drive.uuid == ubuntu_common_kdrive_uuid
+              - home.device == drive.device
+              - ansible_facts.services['nfs-server.service'].state == 'running'
+          when: ubuntu_common_kdrive_uuid | default('') | length > 0
+
+        - name: Assert clients use the file server for both mounts
+          ansible.builtin.assert:
+            that:
+              - drive.device | regex_replace('/$', '') == kdrive_server ~ ':/mnt/raid5_kdrive'
+              - home.device == kdrive_server ~ ':/mnt/raid5_kdrive/home/wes'
+          vars:
+            kdrive_server: "{{ ubuntu_common_kdrive_server | default('172.16.1.17') }}"
+          when: ubuntu_common_kdrive_uuid | default('') | length == 0
 
     - name: Verify host-side GPU prerequisites
       when: "'nvidiagpu' in group_names"

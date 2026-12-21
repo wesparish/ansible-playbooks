@@ -1,0 +1,4 @@
+---
+ansible_host: "{{ static_ipv4_cidr.split('/')[0] }}"
+static_ipv4_interface: enp33s0
+static_ipv4_cidr: 172.16.1.63/24

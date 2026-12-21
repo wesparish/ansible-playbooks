@@ -12,10 +12,18 @@ platforms:
     cpus: 2
     groups:
       - docker
+      - static_ipv4
 provisioner:
   name: ansible
   inventory:
     host_vars:
+      instance:
+        static_ipv4_interface: "{{ ansible_facts.default_ipv4.interface }}"
+        static_ipv4_cidr: 192.0.2.64/24
+        static_ipv4_secondary_cidrs: [192.0.2.65/24]
+        static_ipv4_gateway: 192.0.2.1
+        static_ipv4_dns: [192.0.2.53]
+        static_ipv4_search: [example.test]
       localhost:
         ansible_python_interpreter: "${MOLECULE_VENV_PYTHON:-/usr/bin/python3}"
 verifier:

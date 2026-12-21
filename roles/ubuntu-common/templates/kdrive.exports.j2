@@ -1,0 +1,4 @@
+# {{ ansible_managed }}
+{% for path, clients in ubuntu_common_kdrive_exports.items() %}
+{{ path }}{% for client in clients %} {{ client }}(rw,async,no_root_squash,no_subtree_check,mountpoint=/mnt/raid5_kdrive){% endfor %}{{ '\n' }}
+{% endfor %}

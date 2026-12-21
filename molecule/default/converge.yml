@@ -1,3 +1,4 @@
 ---
-# Run the full site playbook (same as production). Instance is in groups: all, docker.
+# Stage static networking after site.yml so the VM keeps its DHCP connection.
 - import_playbook: ../../site.yml
+- import_playbook: ../../static-ipv4.yml

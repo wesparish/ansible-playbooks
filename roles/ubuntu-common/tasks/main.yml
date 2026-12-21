@@ -99,24 +99,12 @@
     name: python3-routes
     state: present
 
-- name: Create /mnt/raid5_kdrive directory
-  become: true
-  ansible.builtin.file:
-    path: /mnt/raid5_kdrive
-    state: directory
+- name: Configure k_drive mounts and exports (weshouse)
+  ansible.builtin.import_tasks: kdrive.yml
   when:
-    - location | default('') == "weshouse"
-
-- name: Mount NFS home dir (weshouse)
-  become: true
-  ansible.posix.mount:
-    path: /home/wes
-    src: 172.16.1.17:/mnt/raid5_kdrive/home/wes
-    fstype: nfs
-    state: mounted
-  when:
-    - location | default('') == "weshouse"
+    - location | default('') == 'weshouse'
     - not (molecule_test | default(false))
+  tags: [kdrive]
 
 - name: Mount home dir (jamiehouse)
   become: true
@@ -128,17 +116,6 @@
     state: mounted
   when:
     - location | default('') == "jamiehouse"
-    - not (molecule_test | default(false))
-
-- name: Mount NFS raid5_kdrive (weshouse)
-  become: true
-  ansible.posix.mount:
-    path: /mnt/raid5_kdrive
-    src: 172.16.1.17:/mnt/raid5_kdrive/
-    fstype: nfs
-    state: mounted
-  when:
-    - location | default('') == "weshouse"
     - not (molecule_test | default(false))
 
 - name: Install and enable chrony
